@@ -33,6 +33,12 @@ export function createLayout({ site, base, siteUrl, products, og = new Set(), cs
     ];
   }
 
+  /** Registration line in the footer: trade license number and postal address. */
+  const registration = [
+    site.tradeLicense && `Trade License No. ${site.tradeLicense}`,
+    site.address && `${site.address.locality}, ${site.address.region} ${site.address.postalCode}, ${site.address.country}`
+  ].filter(Boolean).join(' · ');
+
   const TAGLINES = {
     studio: 'Apps, websites and automation, built like our own products.',
     labs: 'Experiments in new technology. What works graduates into Products.'
@@ -61,7 +67,15 @@ ${item('labs', url('labs/'), 'Labs', 'flask')}
     name: site.name,
     url: abs(),
     logo: abs('assets/brand/app-icon-dark-512.png'),
-    email: site.contactEmail || undefined
+    email: site.contactEmail || undefined,
+    address: site.address ? {
+      '@type': 'PostalAddress',
+      addressLocality: site.address.locality,
+      addressRegion: site.address.region,
+      postalCode: site.address.postalCode,
+      addressCountry: site.address.countryCode
+    } : undefined,
+    identifier: site.tradeLicense ? { '@type': 'PropertyValue', name: 'Trade License No.', value: site.tradeLicense } : undefined
   } : null;
 
   /** BreadcrumbList structured data from [name, path] pairs, home first. */
@@ -96,7 +110,7 @@ ${item('labs', url('labs/'), 'Labs', 'flask')}
       arm: arm || 'master',
       tagline: TAGLINES[arm] || site.tagline,
       columns: footerColumns(arm),
-      note: `© ${year} ${site.name}. All rights reserved.`
+      note: [`© ${year} ${site.name}. All rights reserved.`, registration].filter(Boolean).join(' · ')
     });
 
     return `<!doctype html>

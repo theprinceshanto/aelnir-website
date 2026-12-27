@@ -6,6 +6,14 @@
   "description": "Aelnir builds small, private Android apps, and apps, websites and automation for clients.",
   "seoTitle": "Aelnir: private Android apps and a software studio",
   "contactEmail": "alhasib.dev@gmail.com",
+  "tradeLicense": "19849823541",
+  "address": {
+    "locality": "Koiyadi, Bhaluka",
+    "region": "Mymensingh",
+    "postalCode": "2240",
+    "country": "Bangladesh",
+    "countryCode": "BD"
+  },
   "github": {
     "owner": "theprinceshanto",
     "topic": "aelnir-product"
