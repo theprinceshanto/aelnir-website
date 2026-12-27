@@ -46,6 +46,44 @@ export function loadSite() {
   return site;
 }
 
+/** The street address on one line, as shown in the footer and on the company pages. */
+export function addressLine({ address: a } = {}) {
+  return a ? `${a.street}, ${a.locality}, ${a.region} ${a.postalCode}, ${a.country}` : '';
+}
+
+/**
+ * Company pages (About, Terms and the other policies): content/pages/<slug>.md,
+ * each with a small `key: value` header. {{email}}, {{phone}}, {{address}} and so
+ * on are filled from site.json, so contact details are kept in one place.
+ */
+export function loadCompanyPages(site, base) {
+  const values = {
+    base,
+    email: site.contactEmail,
+    phone: site.phone,
+    tel: telOf(site.phone),
+    address: addressLine(site),
+    tradeLicense: site.tradeLicense
+  };
+  return ['about', 'terms', 'refund-policy', 'delivery-policy', 'privacy'].map((slug) => {
+    const file = path.join(ROOT, 'content', 'pages', `${slug}.md`);
+    const match = readFileSync(file, 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+    if (!match) throw new Error(`${file} needs a header between --- lines`);
+    const meta = Object.fromEntries(match[1].split('\n').map((line) => {
+      const at = line.indexOf(':');
+      return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+    }));
+    const source = match[2].replace(/\{\{(\w+)\}\}/g, (_, key) => {
+      if (!values[key]) throw new Error(`${file} uses {{${key}}}, which content/site.json does not set`);
+      return values[key];
+    });
+    return { slug, ...meta, source };
+  });
+}
+
+/** A phone number as a tel: link wants it. */
+export const telOf = (phone) => (phone || '').replace(/[^+\d]/g, '');
+
 export function loadProducts() {
   const bySlug = new Map();
   for (const { dir, data } of readProducts(SEED)) bySlug.set(data.slug, { dirs: [dir], data });

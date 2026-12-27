@@ -8,6 +8,8 @@ automatically, and its page updates when the app's repository changes.
   React components). Components are rendered to plain HTML at build time, so the
   site ships no React.
 - **Content**: `content/site.json` and one folder per product in `content/products/`.
+  About, Terms, Refund, Delivery and Privacy pages are Markdown files in
+  `content/pages/`; `{{phone}}`, `{{address}}` and similar come from `site.json`.
 - **Automation**: `.github/workflows/deploy.yml` syncs products from GitHub,
   builds and deploys on every push, every day at 03:17 UTC, and whenever an app
   repository asks for it.

@@ -1,4 +1,5 @@
 // Page templates. Each returns { path, html }.
+import { telOf } from './content.mjs';
 import { c, esc } from './ds.mjs';
 import { ICONS } from './layout.mjs';
 import { splitPolicy } from './markdown.mjs';
@@ -567,6 +568,38 @@ ${btn(mailto('An idea for Aelnir Labs'), 'Share an idea', 'secondary')}
     }) };
   }
 
+  /* ---------- About, terms and policies ---------- */
+
+  function company(p) {
+    const { intro, sections } = splitPolicy(p.source);
+    const mail = `<a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a>`;
+    const phone = `<a href="tel:${telOf(site.phone)}">${esc(site.phone)}</a>`;
+    const meta = [
+      ['Effective', esc(p.effective)],
+      ['Trade License', p.slug === 'about' ? esc(site.tradeLicense) : ''],
+      ['Phone', phone],
+      ['Email', mail]
+    ].filter(([, val]) => val);
+    const path = `${p.slug}/`;
+    const body = `
+<div class="wrap sec-lg">
+<header class="row end between g48" style="padding: clamp(40px, 5vw, 64px) 0 80px;">
+<div class="stack g24" style="flex: 1 1 600px; min-width: 0;">
+<p class="label subtle">${esc(p.label)}</p>
+<h1 class="display-xl" style="max-width: 820px;">${esc(p.headline)}</h1>
+${intro ? `<div class="prose body-lg lead">${intro}</div>` : ''}
+</div>
+<dl class="meta small" style="flex: 0 1 340px; min-width: 0;">${meta.map(([k, val]) => `<div><dt class="label">${k}</dt><dd>${val}</dd></div>`).join('')}</dl>
+</header>
+<nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h" class="label subtle">On this page</h2><ol class="small">${sections.map((r) => `<li><a href="#${r.id}"><span class="label subtle">${r.n}</span> ${r.title}</a></li>`).join('')}</ol></nav>
+${sections.map((r) => `<section id="${r.id}" class="spec" aria-labelledby="${r.id}-h"><header><span class="label subtle">${r.n}</span><h2 id="${r.id}-h" class="display-md">${r.title}</h2></header><div class="prose body">${r.html}</div></section>`).join('\n')}
+</div>`;
+    return { path, html: page({
+      path, title: p.title, description: p.description, body, current: p.slug,
+      schema: [organization, breadcrumbs([[p.label, path]])]
+    }) };
+  }
+
   /* ---------- 404 ---------- */
 
   function notFound() {
@@ -581,5 +614,5 @@ ${c('Logo', { variant: 'mark', size: 160 })}
     return { path: '404.html', html: page({ path: '404.html', title: 'Page not found', body, bare: true, noindex: true }) };
   }
 
-  return { home, productsIndex, product, privacy, join, studio, labs, notFound };
+  return { home, productsIndex, product, privacy, join, studio, labs, company, notFound };
 }

@@ -1,8 +1,9 @@
 // The frame every page shares: <head>, header, footer and the mobile dock.
 import { googleTagNoscript, googleTagSnippet } from './tag.mjs';
+import { addressLine, telOf } from './content.mjs';
 import { c, esc } from './ds.mjs';
 
-export function createLayout({ site, base, siteUrl, products, og = new Set(), css = '' }) {
+export function createLayout({ site, base, siteUrl, products, companyPages = [], og = new Set(), css = '' }) {
   const url = (p = '') => base + p;
   const abs = (p = '') => (siteUrl ? siteUrl.replace(/\/$/, '') + '/' + p : null);
   const year = new Date().getFullYear();
@@ -18,26 +19,35 @@ export function createLayout({ site, base, siteUrl, products, og = new Set(), cs
   const policies = products.filter((p) => p.policy);
 
   function footerColumns(arm) {
-    const legal = { title: 'Legal', links: policies.map((p) => ({ label: `${p.name.replace(/^Aelnir /, '')} privacy`, href: url(`products/${p.slug}/privacy/`) })) };
+    const company = { title: 'Policies', links: companyPages.filter((p) => p.slug !== 'about').map((p) => ({ label: p.label, href: url(`${p.slug}/`) })) };
+    const about = { label: 'About us', href: url('about/') };
+    const legal = { title: 'App privacy', links: policies.map((p) => ({ label: `${p.name.replace(/^Aelnir /, '')} privacy`, href: url(`products/${p.slug}/privacy/`) })) };
     if (arm === 'studio' || arm === 'labs') {
       return [
-        { title: 'Aelnir', links: [{ label: 'Home', href: url() }, { label: 'Products', href: url('products/') }, arm === 'studio' ? { label: 'Labs', href: url('labs/') } : { label: 'Studio', href: url('studio/') }] },
+        { title: 'Aelnir', links: [{ label: 'Home', href: url() }, about, { label: 'Products', href: url('products/') }, arm === 'studio' ? { label: 'Labs', href: url('labs/') } : { label: 'Studio', href: url('studio/') }] },
         { title: 'Products', links: productLinks },
+        company,
         legal
       ];
     }
     return [
       { title: 'Products', links: productLinks },
-      { title: 'Company', links: [{ label: 'Studio', href: url('studio/') }, { label: 'Labs', href: url('labs/') }, { label: 'Contact', href: url('studio/#enquiry') }] },
+      { title: 'Company', links: [about, { label: 'Studio', href: url('studio/') }, { label: 'Labs', href: url('labs/') }, { label: 'Contact', href: url('studio/#enquiry') }] },
+      company,
       legal
     ];
   }
 
-  /** Registration line in the footer: trade license number and postal address. */
-  const registration = [
-    site.tradeLicense && `Trade License No. ${site.tradeLicense}`,
-    site.address && `${site.address.locality}, ${site.address.region} ${site.address.postalCode}, ${site.address.country}`
-  ].filter(Boolean).join(' · ');
+  /** The foot of every page: copyright, trade license, office address, phone and email. */
+  const businessLines = [
+    [`© ${year} ${esc(site.name)}. All rights reserved.`, site.tradeLicense && `Trade License No. ${esc(site.tradeLicense)}`],
+    [esc(addressLine(site))],
+    [
+      site.phone && `<a class="ae-footer-link" href="tel:${telOf(site.phone)}">${esc(site.phone)}</a>`,
+      site.contactEmail && `<a class="ae-footer-link" href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a>`
+    ]
+  ].map((parts) => parts.filter(Boolean).join(' · ')).filter(Boolean)
+    .map((line) => `<span class="business-line">${line}</span>`).join('');
 
   const TAGLINES = {
     studio: 'Apps, websites and automation, built like our own products.',
@@ -68,8 +78,10 @@ ${item('labs', url('labs/'), 'Labs', 'flask')}
     url: abs(),
     logo: abs('assets/brand/app-icon-dark-512.png'),
     email: site.contactEmail || undefined,
+    telephone: site.phone || undefined,
     address: site.address ? {
       '@type': 'PostalAddress',
+      streetAddress: site.address.street,
       addressLocality: site.address.locality,
       addressRegion: site.address.region,
       postalCode: site.address.postalCode,
@@ -110,8 +122,8 @@ ${item('labs', url('labs/'), 'Labs', 'flask')}
       arm: arm || 'master',
       tagline: TAGLINES[arm] || site.tagline,
       columns: footerColumns(arm),
-      note: [`© ${year} ${site.name}. All rights reserved.`, registration].filter(Boolean).join(' · ')
-    });
+      note: '@@BUSINESS@@' // the component takes plain text, so the links go in afterwards
+    }).replace('@@BUSINESS@@', businessLines);
 
     return `<!doctype html>
 <html lang="en">

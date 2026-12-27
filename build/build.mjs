@@ -9,7 +9,7 @@ import { ensureGoogleTag } from './tag.mjs';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { loadProducts, loadSite, ROOT } from './content.mjs';
+import { loadCompanyPages, loadProducts, loadSite, ROOT } from './content.mjs';
 import { createLayout } from './layout.mjs';
 import { createPages } from './pages.mjs';
 
@@ -20,6 +20,7 @@ const base = `/${basePath.replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
 const siteUrl = site.domain ? `https://${site.domain}` : process.env.SITE_URL || '';
 
 const products = loadProducts();
+const companyPages = loadCompanyPages(site, base);
 const builtOn = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 // Share images made by `npm run og`, if any.
@@ -52,7 +53,7 @@ function minifyCss(source) {
     .trim();
 }
 
-const layout = createLayout({ site, base, siteUrl, products, og, css });
+const layout = createLayout({ site, base, siteUrl, products, companyPages, og, css });
 const pages = createPages({ site, layout, products, builtOn });
 
 rmSync(DIST, { recursive: true, force: true });
@@ -64,7 +65,7 @@ function write(route, html) {
   writeFileSync(file, html);
 }
 
-const out = [pages.home(), pages.productsIndex(), pages.studio(), pages.labs(), pages.notFound()];
+const out = [pages.home(), pages.productsIndex(), pages.studio(), pages.labs(), ...companyPages.map(pages.company), pages.notFound()];
 for (const p of products) {
   out.push(pages.product(p));
   if (p.policy) out.push(pages.privacy(p));
